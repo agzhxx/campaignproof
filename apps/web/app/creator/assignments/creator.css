@@ -1,0 +1,87 @@
+.creator-shell {
+  min-height: 100vh;
+  padding: 1.25rem;
+  background: #07110f;
+}
+.creator-shell header,
+.assignment-list {
+  width: min(680px, 100%);
+  margin: 0 auto;
+}
+.creator-shell header {
+  padding: 2rem 0;
+}
+.creator-shell h1 {
+  font-size: clamp(2.6rem, 12vw, 4.5rem);
+}
+.creator-shell header > p:last-child,
+.assignment-list article > p {
+  color: #b9c9c2;
+  line-height: 1.55;
+}
+.assignment-list {
+  display: grid;
+  gap: 1rem;
+}
+.assignment-list article {
+  padding: 1.25rem;
+  border: 1px solid #294139;
+  border-radius: 1rem;
+  background: #0d1d19;
+}
+.assignment-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.assignment-heading span {
+  color: #69e3ad;
+}
+.assignment-heading h2 {
+  margin: 0.25rem 0;
+}
+.assignment-heading strong {
+  height: fit-content;
+  font-size: 0.72rem;
+  color: #69e3ad;
+}
+.assignment-list h3 {
+  margin-bottom: 0.35rem;
+}
+.assignment-list ul {
+  margin-top: 0;
+  padding-left: 1.2rem;
+  color: #d5e0db;
+}
+.assignment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #294139;
+  color: #b9c9c2;
+}
+.creator-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.creator-actions button {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.85rem 1rem;
+  background: #69e3ad;
+  color: #062017;
+  font-weight: 800;
+}
+.creator-actions .secondary {
+  border: 1px solid #47675c;
+  background: transparent;
+  color: #f5f7f2;
+}
+.creator-error {
+  width: min(680px, 100%);
+  margin: 0 auto 1rem;
+  color: #ffbdc4;
+}
