@@ -1,0 +1,28 @@
+{
+  "name": "campaignproof",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "turbo build",
+    "dev": "turbo dev",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "turbo test",
+    "typecheck": "turbo typecheck",
+    "db:generate": "pnpm --filter @campaignproof/database generate",
+    "db:migrate": "pnpm --filter @campaignproof/database migrate",
+    "db:deploy": "pnpm --filter @campaignproof/database run deploy",
+    "db:seed": "pnpm --filter @campaignproof/database seed",
+    "infra:up": "docker compose up -d postgres redis minio minio-init mailpit",
+    "infra:down": "docker compose down"
+  },
+  "devDependencies": {
+    "prettier": "3.6.2",
+    "turbo": "2.10.12",
+    "typescript": "5.9.3"
+  }
+}
