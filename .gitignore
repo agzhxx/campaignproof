@@ -8,5 +8,6 @@ coverage/
 dist/
 node_modules/
 *.log
+*.tsbuildinfo
 
 # Local object storage and database data are held in Docker volumes.

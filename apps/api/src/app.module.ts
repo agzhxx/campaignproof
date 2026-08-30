@@ -7,6 +7,7 @@ import { DatabaseModule } from './database/database.module';
 import { HealthController } from './health/health.controller';
 import { HealthService } from './health/health.service';
 import { OrganisationsModule } from './organisations/organisations.module';
+import { MediaModule } from './media/media.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { OrganisationsModule } from './organisations/organisations.module';
     CrmModule,
     CampaignsModule,
     CreatorPortalModule,
+    MediaModule,
   ],
   controllers: [HealthController],
   providers: [HealthService],

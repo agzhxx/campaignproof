@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import './creator.css';
 
@@ -85,6 +86,16 @@ export default function CreatorAssignmentsPage() {
               {assignment.deliverables.map((deliverable) => (
                 <li key={deliverable.id}>
                   {deliverable.title} · {deliverable.format}
+                  {assignment.status === 'ACCEPTED' && (
+                    <>
+                      {' · '}
+                      <Link
+                        href={`/creator/deliverables/${deliverable.id}/submit`}
+                      >
+                        Submit draft
+                      </Link>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>
