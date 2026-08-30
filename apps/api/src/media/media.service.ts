@@ -38,6 +38,7 @@ export class MediaService {
     requestId: string,
   ) {
     const deliverable = await this.authorizedDeliverable(userId, deliverableId);
+    this.requireSubmittable(deliverable.status);
     const assetId = randomUUID();
     const safeName = input.filename.replace(/[^a-zA-Z0-9._-]/g, '_');
     const storageKey = `${deliverable.organisationId}/deliverables/${deliverable.id}/${assetId}/${safeName}`;
@@ -128,6 +129,12 @@ export class MediaService {
           });
           if (current?.deliverableVersionId)
             return current.deliverableVersionId;
+          const currentDeliverable = await transaction.deliverable.findUnique({
+            where: { id: existing.deliverableId },
+            select: { status: true },
+          });
+          if (!currentDeliverable) this.notFound();
+          this.requireSubmittable(currentDeliverable.status);
           const latest = await transaction.deliverableVersion.aggregate({
             where: { deliverableId: existing.deliverableId },
             _max: { versionNumber: true },
@@ -258,6 +265,20 @@ export class MediaService {
       uploadRoles,
     );
     return deliverable;
+  }
+
+  private requireSubmittable(status: DeliverableStatus) {
+    if (
+      status !== DeliverableStatus.NOT_STARTED &&
+      status !== DeliverableStatus.AGENCY_REVISION_REQUESTED &&
+      status !== DeliverableStatus.BRAND_REVISION_REQUESTED
+    ) {
+      throw new ConflictException({
+        code: 'DELIVERABLE_VERSION_LOCKED',
+        message:
+          'A new version can only be submitted before review or after a revision request.',
+      });
+    }
   }
 
   private notFound(): never {

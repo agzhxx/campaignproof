@@ -8,6 +8,7 @@ import { HealthController } from './health/health.controller';
 import { HealthService } from './health/health.service';
 import { OrganisationsModule } from './organisations/organisations.module';
 import { MediaModule } from './media/media.module';
+import { ReviewsModule } from './reviews/reviews.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { MediaModule } from './media/media.module';
     CampaignsModule,
     CreatorPortalModule,
     MediaModule,
+    ReviewsModule,
   ],
   controllers: [HealthController],
   providers: [HealthService],

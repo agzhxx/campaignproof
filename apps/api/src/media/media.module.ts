@@ -9,6 +9,6 @@ import { StorageService } from './storage.service';
   imports: [AuthModule],
   controllers: [MediaController],
   providers: [MediaService, MediaQueueService, StorageService],
-  exports: [MediaService],
+  exports: [MediaService, StorageService],
 })
 export class MediaModule {}

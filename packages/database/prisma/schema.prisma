@@ -74,6 +74,16 @@ enum FilePurpose {
   DELIVERABLE_PREVIEW
 }
 
+enum ReviewStage {
+  AGENCY
+  BRAND
+}
+
+enum ReviewDecision {
+  APPROVED
+  REVISION_REQUESTED
+}
+
 model User {
   id                String               @id @default(uuid()) @db.Uuid
   email             String               @unique @db.VarChar(320)
@@ -89,6 +99,9 @@ model User {
   creatorProfiles   Creator[]
   submittedVersions DeliverableVersion[] @relation("VersionSubmitter")
   uploadedFiles     FileAsset[]          @relation("FileUploader")
+  reviewComments    ReviewComment[]      @relation("ReviewCommentAuthor")
+  reviewApprovals   ReviewApproval[]     @relation("ReviewApprovalDecider")
+  brandLinksCreated BrandReviewLink[]    @relation("BrandReviewLinkCreator")
 
   @@map("users")
 }
@@ -126,6 +139,9 @@ model Organisation {
   creatorInvitations  CreatorInvitation[]
   fileAssets          FileAsset[]
   deliverableVersions DeliverableVersion[]
+  reviewComments      ReviewComment[]
+  reviewApprovals     ReviewApproval[]
+  brandReviewLinks    BrandReviewLink[]
 
   @@map("organisations")
 }
@@ -263,21 +279,85 @@ model Deliverable {
 }
 
 model DeliverableVersion {
-  id             String       @id @default(uuid()) @db.Uuid
-  organisationId String       @map("organisation_id") @db.Uuid
-  deliverableId  String       @map("deliverable_id") @db.Uuid
-  versionNumber  Int          @map("version_number")
-  caption        String?
-  submittedById  String       @map("submitted_by_id") @db.Uuid
-  submittedAt    DateTime     @default(now()) @map("submitted_at") @db.Timestamptz(3)
-  organisation   Organisation @relation(fields: [organisationId], references: [id])
-  deliverable    Deliverable  @relation(fields: [deliverableId], references: [id], onDelete: Restrict)
-  submittedBy    User         @relation("VersionSubmitter", fields: [submittedById], references: [id])
-  fileAsset      FileAsset?
+  id               String            @id @default(uuid()) @db.Uuid
+  organisationId   String            @map("organisation_id") @db.Uuid
+  deliverableId    String            @map("deliverable_id") @db.Uuid
+  versionNumber    Int               @map("version_number")
+  caption          String?
+  submittedById    String            @map("submitted_by_id") @db.Uuid
+  submittedAt      DateTime          @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  organisation     Organisation      @relation(fields: [organisationId], references: [id])
+  deliverable      Deliverable       @relation(fields: [deliverableId], references: [id], onDelete: Restrict)
+  submittedBy      User              @relation("VersionSubmitter", fields: [submittedById], references: [id])
+  fileAsset        FileAsset?
+  comments         ReviewComment[]
+  approvals        ReviewApproval[]
+  brandReviewLinks BrandReviewLink[]
 
   @@unique([deliverableId, versionNumber])
   @@index([organisationId, submittedAt(sort: Desc)])
   @@map("deliverable_versions")
+}
+
+model ReviewComment {
+  id             String             @id @default(uuid()) @db.Uuid
+  organisationId String             @map("organisation_id") @db.Uuid
+  versionId      String             @map("version_id") @db.Uuid
+  authorUserId   String             @map("author_user_id") @db.Uuid
+  body           String             @db.VarChar(2000)
+  timestampMs    Int?               @map("timestamp_ms")
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  organisation   Organisation       @relation(fields: [organisationId], references: [id])
+  version        DeliverableVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  author         User               @relation("ReviewCommentAuthor", fields: [authorUserId], references: [id])
+
+  @@index([versionId, createdAt])
+  @@index([organisationId, createdAt(sort: Desc)])
+  @@map("review_comments")
+}
+
+model ReviewApproval {
+  id                String             @id @default(uuid()) @db.Uuid
+  organisationId    String             @map("organisation_id") @db.Uuid
+  versionId         String             @map("version_id") @db.Uuid
+  stage             ReviewStage
+  decision          ReviewDecision
+  reason            String?            @db.VarChar(2000)
+  decidedByUserId   String?            @map("decided_by_user_id") @db.Uuid
+  brandReviewLinkId String?            @map("brand_review_link_id") @db.Uuid
+  reviewerName      String?            @map("reviewer_name") @db.VarChar(160)
+  reviewerEmail     String?            @map("reviewer_email") @db.VarChar(320)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  organisation      Organisation       @relation(fields: [organisationId], references: [id])
+  version           DeliverableVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  decidedBy         User?              @relation("ReviewApprovalDecider", fields: [decidedByUserId], references: [id])
+  brandReviewLink   BrandReviewLink?   @relation(fields: [brandReviewLinkId], references: [id], onDelete: Restrict)
+
+  @@index([versionId, stage, createdAt])
+  @@index([organisationId, createdAt(sort: Desc)])
+  @@map("review_approvals")
+}
+
+model BrandReviewLink {
+  id              String             @id @default(uuid()) @db.Uuid
+  organisationId  String             @map("organisation_id") @db.Uuid
+  versionId       String             @map("version_id") @db.Uuid
+  tokenHash       String             @unique @map("token_hash") @db.VarChar(64)
+  reviewerName    String?            @map("reviewer_name") @db.VarChar(160)
+  reviewerEmail   String?            @map("reviewer_email") @db.VarChar(320)
+  createdByUserId String             @map("created_by_user_id") @db.Uuid
+  expiresAt       DateTime           @map("expires_at") @db.Timestamptz(3)
+  revokedAt       DateTime?          @map("revoked_at") @db.Timestamptz(3)
+  usedAt          DateTime?          @map("used_at") @db.Timestamptz(3)
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  organisation    Organisation       @relation(fields: [organisationId], references: [id])
+  version         DeliverableVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  createdBy       User               @relation("BrandReviewLinkCreator", fields: [createdByUserId], references: [id])
+  approvals       ReviewApproval[]
+
+  @@index([versionId, expiresAt])
+  @@index([organisationId, createdAt(sort: Desc)])
+  @@map("brand_review_links")
 }
 
 model FileAsset {

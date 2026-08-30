@@ -1,4 +1,5 @@
 import {
+  GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
   S3Client,
@@ -29,6 +30,14 @@ export class StorageService {
         ContentType: mimeType,
         ContentLength: sizeBytes,
       }),
+      { expiresIn: 15 * 60 },
+    );
+  }
+
+  async createDownloadUrl(key: string) {
+    return getSignedUrl(
+      this.client,
+      new GetObjectCommand({ Bucket: this.bucket, Key: key }),
       { expiresIn: 15 * 60 },
     );
   }
