@@ -84,6 +84,21 @@ enum ReviewDecision {
   REVISION_REQUESTED
 }
 
+enum MetricCheckpoint {
+  TWENTY_FOUR_HOURS @map("24_HOURS")
+  SEVEN_DAYS        @map("7_DAYS")
+  THIRTY_DAYS       @map("30_DAYS")
+  CUSTOM
+}
+
+enum LedgerEntryType {
+  FEE
+  COMMISSION
+  BONUS
+  DEDUCTION
+  PAYMENT
+}
+
 model User {
   id                String               @id @default(uuid()) @db.Uuid
   email             String               @unique @db.VarChar(320)
@@ -102,6 +117,9 @@ model User {
   reviewComments    ReviewComment[]      @relation("ReviewCommentAuthor")
   reviewApprovals   ReviewApproval[]     @relation("ReviewApprovalDecider")
   brandLinksCreated BrandReviewLink[]    @relation("BrandReviewLinkCreator")
+  publicationProofs PublicationProof[]   @relation("PublicationProofSubmitter")
+  metricSnapshots   MetricSnapshot[]     @relation("MetricSnapshotReporter")
+  ledgerEntries     LedgerEntry[]        @relation("LedgerEntryCreator")
 
   @@map("users")
 }
@@ -142,6 +160,9 @@ model Organisation {
   reviewComments      ReviewComment[]
   reviewApprovals     ReviewApproval[]
   brandReviewLinks    BrandReviewLink[]
+  publicationProofs   PublicationProof[]
+  metricSnapshots     MetricSnapshot[]
+  ledgerEntries       LedgerEntry[]
 
   @@map("organisations")
 }
@@ -253,6 +274,7 @@ model Assignment {
   creator            Creator             @relation(fields: [creatorId], references: [id])
   deliverables       Deliverable[]
   creatorInvitations CreatorInvitation[]
+  ledgerEntries      LedgerEntry[]
 
   @@unique([campaignId, creatorId])
   @@index([organisationId, status, deadlineAt])
@@ -260,39 +282,41 @@ model Assignment {
 }
 
 model Deliverable {
-  id             String               @id @default(uuid()) @db.Uuid
-  organisationId String               @map("organisation_id") @db.Uuid
-  assignmentId   String               @map("assignment_id") @db.Uuid
-  title          String               @db.VarChar(160)
-  format         String               @db.VarChar(60)
-  status         DeliverableStatus    @default(NOT_STARTED)
-  dueAt          DateTime?            @map("due_at") @db.Timestamptz(3)
-  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
-  organisation   Organisation         @relation(fields: [organisationId], references: [id])
-  assignment     Assignment           @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
-  versions       DeliverableVersion[]
-  fileAssets     FileAsset[]
+  id               String               @id @default(uuid()) @db.Uuid
+  organisationId   String               @map("organisation_id") @db.Uuid
+  assignmentId     String               @map("assignment_id") @db.Uuid
+  title            String               @db.VarChar(160)
+  format           String               @db.VarChar(60)
+  status           DeliverableStatus    @default(NOT_STARTED)
+  dueAt            DateTime?            @map("due_at") @db.Timestamptz(3)
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organisation     Organisation         @relation(fields: [organisationId], references: [id])
+  assignment       Assignment           @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  versions         DeliverableVersion[]
+  fileAssets       FileAsset[]
+  publicationProof PublicationProof?
 
   @@index([organisationId, status, dueAt])
   @@map("deliverables")
 }
 
 model DeliverableVersion {
-  id               String            @id @default(uuid()) @db.Uuid
-  organisationId   String            @map("organisation_id") @db.Uuid
-  deliverableId    String            @map("deliverable_id") @db.Uuid
-  versionNumber    Int               @map("version_number")
-  caption          String?
-  submittedById    String            @map("submitted_by_id") @db.Uuid
-  submittedAt      DateTime          @default(now()) @map("submitted_at") @db.Timestamptz(3)
-  organisation     Organisation      @relation(fields: [organisationId], references: [id])
-  deliverable      Deliverable       @relation(fields: [deliverableId], references: [id], onDelete: Restrict)
-  submittedBy      User              @relation("VersionSubmitter", fields: [submittedById], references: [id])
-  fileAsset        FileAsset?
-  comments         ReviewComment[]
-  approvals        ReviewApproval[]
-  brandReviewLinks BrandReviewLink[]
+  id                String             @id @default(uuid()) @db.Uuid
+  organisationId    String             @map("organisation_id") @db.Uuid
+  deliverableId     String             @map("deliverable_id") @db.Uuid
+  versionNumber     Int                @map("version_number")
+  caption           String?
+  submittedById     String             @map("submitted_by_id") @db.Uuid
+  submittedAt       DateTime           @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  organisation      Organisation       @relation(fields: [organisationId], references: [id])
+  deliverable       Deliverable        @relation(fields: [deliverableId], references: [id], onDelete: Restrict)
+  submittedBy       User               @relation("VersionSubmitter", fields: [submittedById], references: [id])
+  fileAsset         FileAsset?
+  comments          ReviewComment[]
+  approvals         ReviewApproval[]
+  brandReviewLinks  BrandReviewLink[]
+  publicationProofs PublicationProof[]
 
   @@unique([deliverableId, versionNumber])
   @@index([organisationId, submittedAt(sort: Desc)])
@@ -390,6 +414,79 @@ model FileAsset {
   @@index([organisationId, processingStatus, createdAt])
   @@index([deliverableId, createdAt(sort: Desc)])
   @@map("file_assets")
+}
+
+model PublicationProof {
+  id                  String             @id @default(uuid()) @db.Uuid
+  organisationId      String             @map("organisation_id") @db.Uuid
+  deliverableId       String             @unique @map("deliverable_id") @db.Uuid
+  approvedVersionId   String             @map("approved_version_id") @db.Uuid
+  submittedByUserId   String             @map("submitted_by_user_id") @db.Uuid
+  platform            String             @db.VarChar(60)
+  publicUrl           String             @map("public_url") @db.VarChar(1000)
+  publishedAt         DateTime           @map("published_at") @db.Timestamptz(3)
+  disclosureConfirmed Boolean            @default(false) @map("disclosure_confirmed")
+  evidenceUrl         String?            @map("evidence_url") @db.VarChar(1000)
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  organisation        Organisation       @relation(fields: [organisationId], references: [id])
+  deliverable         Deliverable        @relation(fields: [deliverableId], references: [id], onDelete: Restrict)
+  approvedVersion     DeliverableVersion @relation(fields: [approvedVersionId], references: [id], onDelete: Restrict)
+  submittedBy         User               @relation("PublicationProofSubmitter", fields: [submittedByUserId], references: [id])
+  metrics             MetricSnapshot[]
+
+  @@index([organisationId, createdAt(sort: Desc)])
+  @@index([approvedVersionId])
+  @@map("publication_proofs")
+}
+
+model MetricSnapshot {
+  id                 String           @id @default(uuid()) @db.Uuid
+  organisationId     String           @map("organisation_id") @db.Uuid
+  publicationProofId String           @map("publication_proof_id") @db.Uuid
+  reportedByUserId   String           @map("reported_by_user_id") @db.Uuid
+  checkpoint         MetricCheckpoint
+  capturedAt         DateTime         @map("captured_at") @db.Timestamptz(3)
+  views              BigInt?
+  reach              BigInt?
+  likes              BigInt?
+  comments           BigInt?
+  shares             BigInt?
+  saves              BigInt?
+  clicks             BigInt?
+  conversions        BigInt?
+  engagementCount    BigInt           @default(0) @map("engagement_count")
+  engagementRateBps  Int?             @map("engagement_rate_bps")
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  organisation       Organisation     @relation(fields: [organisationId], references: [id])
+  publicationProof   PublicationProof @relation(fields: [publicationProofId], references: [id], onDelete: Restrict)
+  reportedBy         User             @relation("MetricSnapshotReporter", fields: [reportedByUserId], references: [id])
+
+  @@unique([publicationProofId, checkpoint])
+  @@index([organisationId, capturedAt(sort: Desc)])
+  @@map("metric_snapshots")
+}
+
+model LedgerEntry {
+  id              String          @id @default(uuid()) @db.Uuid
+  organisationId  String          @map("organisation_id") @db.Uuid
+  assignmentId    String          @map("assignment_id") @db.Uuid
+  type            LedgerEntryType
+  amountMinor     BigInt          @map("amount_minor")
+  currency        String          @db.Char(3)
+  effectiveAt     DateTime        @map("effective_at") @db.Timestamptz(3)
+  reference       String?         @db.VarChar(200)
+  note            String?         @db.VarChar(1000)
+  idempotencyKey  String?         @map("idempotency_key") @db.VarChar(200)
+  createdByUserId String?         @map("created_by_user_id") @db.Uuid
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  organisation    Organisation    @relation(fields: [organisationId], references: [id])
+  assignment      Assignment      @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  createdBy       User?           @relation("LedgerEntryCreator", fields: [createdByUserId], references: [id])
+
+  @@unique([organisationId, idempotencyKey])
+  @@index([assignmentId, createdAt])
+  @@index([organisationId, type, createdAt(sort: Desc)])
+  @@map("ledger_entries")
 }
 
 model CreatorInvitation {

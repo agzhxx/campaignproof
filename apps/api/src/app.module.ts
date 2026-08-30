@@ -9,6 +9,7 @@ import { HealthService } from './health/health.service';
 import { OrganisationsModule } from './organisations/organisations.module';
 import { MediaModule } from './media/media.module';
 import { ReviewsModule } from './reviews/reviews.module';
+import { CompletionModule } from './completion/completion.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { ReviewsModule } from './reviews/reviews.module';
     CreatorPortalModule,
     MediaModule,
     ReviewsModule,
+    CompletionModule,
   ],
   controllers: [HealthController],
   providers: [HealthService],

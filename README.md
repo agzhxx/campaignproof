@@ -68,14 +68,20 @@ Implemented:
 - Creator invitation redemption with email matching
 - Mobile creator assignment portal and accept/decline transitions
 - Manager campaign setup workspace
+- Direct browser-to-object-storage uploads with progress
+- Immutable deliverable versions and retry-safe BullMQ processing
+- General and time-coded review comments
+- Ordered agency and brand approvals with secure review links
+- Publication evidence tied to the approved version
+- Historical metric checkpoints and engagement calculations
+- Append-only finance ledger, payment readiness, and idempotent payment records
 
 In progress next:
 
 The first product milestone is a secure vertical slice:
 
-1. The creator uploads a draft directly to object storage.
-2. A worker validates and prepares the media.
-3. A manager reviews the immutable version and makes a decision.
-4. The audit timeline preserves the workflow.
+1. Deterministic automated brief checks inspect submitted versions.
+2. Notifications and reminders are delivered through the outbox.
+3. Production hardening adds rate limits, monitoring, and browser E2E coverage.
 
 See `CampaignProof_PLAN.md` once it is added to the repository for the complete product roadmap.

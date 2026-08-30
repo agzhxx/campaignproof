@@ -5,7 +5,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { AssignmentStatus, MembershipRole } from '@campaignproof/database';
+import {
+  AssignmentStatus,
+  MembershipRole,
+  MetricCheckpoint,
+} from '@campaignproof/database';
 import { SessionTokenService } from '../auth/session-token.service';
 import { TenantAccessService } from '../auth/tenant-access.service';
 import { DatabaseService } from '../database/database.service';
@@ -81,7 +85,13 @@ export class CreatorPortalService {
           },
         },
         creator: true,
-        deliverables: true,
+        deliverables: {
+          include: {
+            publicationProof: {
+              include: { metrics: { orderBy: { capturedAt: 'asc' } } },
+            },
+          },
+        },
       },
     });
     return serializeMoney({
@@ -160,7 +170,13 @@ export class CreatorPortalService {
             requirements: { orderBy: { position: 'asc' } },
           },
         },
-        deliverables: true,
+        deliverables: {
+          include: {
+            publicationProof: {
+              include: { metrics: { orderBy: { capturedAt: 'asc' } } },
+            },
+          },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -246,8 +262,14 @@ export class CreatorPortalService {
 
 function serializeMoney<T>(value: T): T {
   return JSON.parse(
-    JSON.stringify(value, (_, item) =>
-      typeof item === 'bigint' ? item.toString() : item,
-    ),
+    JSON.stringify(value, (key, item) => {
+      if (typeof item === 'bigint') return item.toString();
+      if (key === 'checkpoint') {
+        if (item === MetricCheckpoint.TWENTY_FOUR_HOURS) return '24_HOURS';
+        if (item === MetricCheckpoint.SEVEN_DAYS) return '7_DAYS';
+        if (item === MetricCheckpoint.THIRTY_DAYS) return '30_DAYS';
+      }
+      return item;
+    }),
   ) as T;
 }
