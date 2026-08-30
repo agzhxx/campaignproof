@@ -1,0 +1,327 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MembershipRole {
+  OWNER
+  MANAGER
+  FINANCE
+  OBSERVER
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+  CANCELLED
+}
+
+enum RequirementKind {
+  REQUIRED
+  PROHIBITED
+}
+
+enum RequirementType {
+  HASHTAG
+  MENTION
+  LINK
+  DISCOUNT_CODE
+  PHRASE
+  DISCLOSURE
+  OTHER
+}
+
+enum AssignmentStatus {
+  INVITED
+  ACCEPTED
+  DECLINED
+  IN_PROGRESS
+  DELIVERABLES_COMPLETE
+  PAYMENT_READY
+  PAID
+  CANCELLED
+}
+
+enum DeliverableStatus {
+  NOT_STARTED
+  DRAFT_SUBMITTED
+  AGENCY_REVISION_REQUESTED
+  AGENCY_APPROVED
+  BRAND_REVISION_REQUESTED
+  BRAND_APPROVED
+  PUBLISHED
+  METRICS_COMPLETE
+  COMPLETE
+}
+
+model User {
+  id              String       @id @default(uuid()) @db.Uuid
+  email           String       @unique @db.VarChar(320)
+  displayName     String       @map("display_name") @db.VarChar(120)
+  passwordHash    String       @map("password_hash")
+  emailVerifiedAt DateTime?    @map("email_verified_at") @db.Timestamptz(3)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  sessions        Session[]
+  memberships     Membership[]
+  invitationsSent Invitation[] @relation("InvitationSender")
+  auditEvents     AuditEvent[] @relation("AuditActor")
+  creatorProfiles Creator[]
+
+  @@map("users")
+}
+
+model Session {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("sessions")
+}
+
+model Organisation {
+  id           String         @id @default(uuid()) @db.Uuid
+  name         String         @db.VarChar(160)
+  slug         String         @unique @db.VarChar(100)
+  timezone     String         @default("UTC") @db.VarChar(64)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  memberships  Membership[]
+  invitations  Invitation[]
+  auditEvents  AuditEvent[]
+  outboxEvents OutboxEvent[]
+  creators     Creator[]
+  brands       Brand[]
+  campaigns    Campaign[]
+  assignments  Assignment[]
+  deliverables Deliverable[]
+  creatorInvitations CreatorInvitation[]
+
+  @@map("organisations")
+}
+
+model Creator {
+  id             String        @id @default(uuid()) @db.Uuid
+  organisationId String        @map("organisation_id") @db.Uuid
+  userId         String?       @map("user_id") @db.Uuid
+  displayName    String        @map("display_name") @db.VarChar(120)
+  email          String?       @db.VarChar(320)
+  phone          String?       @db.VarChar(40)
+  notes          String?
+  archivedAt     DateTime?     @map("archived_at") @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organisation   Organisation  @relation(fields: [organisationId], references: [id])
+  user           User?         @relation(fields: [userId], references: [id])
+  socialAccounts SocialAccount[]
+  assignments    Assignment[]
+
+  @@index([organisationId, archivedAt, displayName])
+  @@unique([organisationId, userId])
+  @@map("creators")
+}
+
+model SocialAccount {
+  id        String   @id @default(uuid()) @db.Uuid
+  creatorId String   @map("creator_id") @db.Uuid
+  platform  String   @db.VarChar(40)
+  handle    String   @db.VarChar(160)
+  url       String?  @db.VarChar(500)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  creator   Creator  @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@unique([creatorId, platform, handle])
+  @@map("social_accounts")
+}
+
+model Brand {
+  id             String       @id @default(uuid()) @db.Uuid
+  organisationId String       @map("organisation_id") @db.Uuid
+  name           String       @db.VarChar(160)
+  contactName    String?      @map("contact_name") @db.VarChar(120)
+  contactEmail   String?      @map("contact_email") @db.VarChar(320)
+  archivedAt     DateTime?    @map("archived_at") @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  campaigns      Campaign[]
+
+  @@index([organisationId, archivedAt, name])
+  @@map("brands")
+}
+
+model Campaign {
+  id                String                @id @default(uuid()) @db.Uuid
+  organisationId    String                @map("organisation_id") @db.Uuid
+  brandId           String                @map("brand_id") @db.Uuid
+  name              String                @db.VarChar(180)
+  objective         String?
+  status            CampaignStatus        @default(DRAFT)
+  startsAt          DateTime?             @map("starts_at") @db.Timestamptz(3)
+  endsAt            DateTime?             @map("ends_at") @db.Timestamptz(3)
+  budgetMinor       BigInt?               @map("budget_minor")
+  currency          String                @default("KZT") @db.Char(3)
+  brandReviewNeeded Boolean               @default(false) @map("brand_review_needed")
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organisation      Organisation          @relation(fields: [organisationId], references: [id])
+  brand             Brand                 @relation(fields: [brandId], references: [id])
+  requirements      CampaignRequirement[]
+  assignments       Assignment[]
+
+  @@index([organisationId, status, createdAt(sort: Desc)])
+  @@map("campaigns")
+}
+
+model CampaignRequirement {
+  id          String          @id @default(uuid()) @db.Uuid
+  campaignId  String          @map("campaign_id") @db.Uuid
+  kind        RequirementKind
+  type        RequirementType
+  value       String
+  description String?
+  position    Int             @default(0)
+  campaign    Campaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, position])
+  @@map("campaign_requirements")
+}
+
+model Assignment {
+  id                   String                 @id @default(uuid()) @db.Uuid
+  organisationId       String                 @map("organisation_id") @db.Uuid
+  campaignId           String                 @map("campaign_id") @db.Uuid
+  creatorId            String                 @map("creator_id") @db.Uuid
+  status               AssignmentStatus       @default(INVITED)
+  deadlineAt           DateTime?              @map("deadline_at") @db.Timestamptz(3)
+  feeMinor             BigInt                 @default(0) @map("fee_minor")
+  currency             String                 @default("KZT") @db.Char(3)
+  revisionAllowance    Int                    @default(1) @map("revision_allowance")
+  notes                String?
+  acceptedAt           DateTime?              @map("accepted_at") @db.Timestamptz(3)
+  declinedAt           DateTime?              @map("declined_at") @db.Timestamptz(3)
+  createdAt            DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organisation         Organisation           @relation(fields: [organisationId], references: [id])
+  campaign             Campaign               @relation(fields: [campaignId], references: [id])
+  creator              Creator                @relation(fields: [creatorId], references: [id])
+  deliverables         Deliverable[]
+  creatorInvitations   CreatorInvitation[]
+
+  @@unique([campaignId, creatorId])
+  @@index([organisationId, status, deadlineAt])
+  @@map("assignments")
+}
+
+model Deliverable {
+  id             String            @id @default(uuid()) @db.Uuid
+  organisationId String            @map("organisation_id") @db.Uuid
+  assignmentId   String            @map("assignment_id") @db.Uuid
+  title          String            @db.VarChar(160)
+  format         String            @db.VarChar(60)
+  status         DeliverableStatus @default(NOT_STARTED)
+  dueAt          DateTime?         @map("due_at") @db.Timestamptz(3)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organisation   Organisation      @relation(fields: [organisationId], references: [id])
+  assignment     Assignment        @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@index([organisationId, status, dueAt])
+  @@map("deliverables")
+}
+
+model CreatorInvitation {
+  id             String        @id @default(uuid()) @db.Uuid
+  organisationId String        @map("organisation_id") @db.Uuid
+  assignmentId   String        @map("assignment_id") @db.Uuid
+  tokenHash      String        @unique @map("token_hash")
+  expiresAt      DateTime      @map("expires_at") @db.Timestamptz(3)
+  redeemedAt     DateTime?     @map("redeemed_at") @db.Timestamptz(3)
+  revokedAt      DateTime?     @map("revoked_at") @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  assignment     Assignment   @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@index([assignmentId, expiresAt])
+  @@map("creator_invitations")
+}
+
+model Membership {
+  id             String         @id @default(uuid()) @db.Uuid
+  organisationId String         @map("organisation_id") @db.Uuid
+  userId         String         @map("user_id") @db.Uuid
+  role           MembershipRole
+  archivedAt     DateTime?      @map("archived_at") @db.Timestamptz(3)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organisation   Organisation   @relation(fields: [organisationId], references: [id])
+  user           User           @relation(fields: [userId], references: [id])
+
+  @@unique([organisationId, userId])
+  @@index([userId, archivedAt])
+  @@map("memberships")
+}
+
+model Invitation {
+  id             String         @id @default(uuid()) @db.Uuid
+  organisationId String         @map("organisation_id") @db.Uuid
+  email          String         @db.VarChar(320)
+  role           MembershipRole
+  tokenHash      String         @unique @map("token_hash")
+  invitedById    String         @map("invited_by_id") @db.Uuid
+  expiresAt      DateTime       @map("expires_at") @db.Timestamptz(3)
+  acceptedAt     DateTime?      @map("accepted_at") @db.Timestamptz(3)
+  revokedAt      DateTime?      @map("revoked_at") @db.Timestamptz(3)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  organisation   Organisation   @relation(fields: [organisationId], references: [id])
+  invitedBy      User           @relation("InvitationSender", fields: [invitedById], references: [id])
+
+  @@index([organisationId, email])
+  @@map("invitations")
+}
+
+model AuditEvent {
+  id             String       @id @default(uuid()) @db.Uuid
+  organisationId String       @map("organisation_id") @db.Uuid
+  actorUserId    String?      @map("actor_user_id") @db.Uuid
+  action         String       @db.VarChar(120)
+  entityType     String       @map("entity_type") @db.VarChar(80)
+  entityId       String       @map("entity_id") @db.VarChar(80)
+  metadata       Json?
+  requestId      String?      @map("request_id") @db.VarChar(100)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  actor          User?        @relation("AuditActor", fields: [actorUserId], references: [id])
+
+  @@index([organisationId, createdAt(sort: Desc)])
+  @@index([organisationId, entityType, entityId])
+  @@map("audit_events")
+}
+
+model OutboxEvent {
+  id             String       @id @default(uuid()) @db.Uuid
+  organisationId String       @map("organisation_id") @db.Uuid
+  topic          String       @db.VarChar(120)
+  schemaVersion  Int          @default(1) @map("schema_version")
+  payload        Json
+  attempts       Int          @default(0)
+  publishedAt    DateTime?    @map("published_at") @db.Timestamptz(3)
+  lastError      String?      @map("last_error")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+
+  @@index([publishedAt, createdAt])
+  @@map("outbox_events")
+}
