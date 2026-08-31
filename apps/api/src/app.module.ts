@@ -10,6 +10,7 @@ import { OrganisationsModule } from './organisations/organisations.module';
 import { MediaModule } from './media/media.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { CompletionModule } from './completion/completion.module';
+import { AutomatedReviewModule } from './automated-review/automated-review.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { CompletionModule } from './completion/completion.module';
     MediaModule,
     ReviewsModule,
     CompletionModule,
+    AutomatedReviewModule,
   ],
   controllers: [HealthController],
   providers: [HealthService],

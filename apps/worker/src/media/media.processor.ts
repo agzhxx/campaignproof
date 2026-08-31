@@ -8,6 +8,8 @@ import {
   PROCESS_MEDIA_JOB,
   type ProcessMediaJobPayload,
 } from './media.constants';
+import { runDeterministicReview } from '../review/deterministic-review';
+import { paidReviewConfiguration } from '../review/providers';
 
 @Processor(MEDIA_QUEUE, { concurrency: 2 })
 export class MediaProcessor extends WorkerHost {
@@ -34,7 +36,10 @@ export class MediaProcessor extends WorkerHost {
       },
     });
     if (!asset) throw new Error('File asset does not exist');
-    if (asset.processingStatus === FileProcessingStatus.READY) return;
+    if (asset.processingStatus === FileProcessingStatus.READY) {
+      await this.reviewSafely(asset.deliverableVersionId);
+      return;
+    }
 
     await prisma.fileAsset.update({
       where: { id: asset.id },
@@ -89,6 +94,32 @@ export class MediaProcessor extends WorkerHost {
         },
       });
       throw error;
+    }
+
+    await this.reviewSafely(asset.deliverableVersionId);
+  }
+
+  private async reviewSafely(versionId: string | null) {
+    if (!versionId) return;
+    try {
+      const summary = await runDeterministicReview(versionId);
+      this.logger.log(
+        `Evaluated version ${versionId}: ${JSON.stringify(summary ?? {})}`,
+      );
+      const providerConfig = paidReviewConfiguration();
+      if (
+        providerConfig.transcriptionEnabled ||
+        providerConfig.semanticReviewEnabled
+      ) {
+        this.logger.warn(
+          'A paid review feature is enabled but no provider adapter is configured; deterministic findings remain available.',
+        );
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      this.logger.error(
+        `Automated review failed for version ${versionId}; the submitted version remains READY: ${message}`,
+      );
     }
   }
 }

@@ -39,13 +39,15 @@ type ReviewComment = {
 
 type AutomatedFinding = {
   id: string;
-  title?: string;
-  message?: string;
-  description?: string;
-  evidence?: string;
-  severity?: string;
-  status?: string;
-  ruleType?: string;
+  title: string;
+  explanation: string;
+  evidenceText?: string | null;
+  severity: string;
+  code: string;
+  reviewStatus: 'OPEN' | 'ACCEPTED' | 'DISMISSED';
+  reviewReason?: string | null;
+  reviewedBy?: { displayName?: string } | null;
+  requirement?: { type?: string; value?: string } | null;
 };
 
 type Approval = {
@@ -135,6 +137,7 @@ export default function VersionReviewPage() {
   );
   const [reason, setReason] = useState('');
   const [decisionBusy, setDecisionBusy] = useState(false);
+  const [findingBusy, setFindingBusy] = useState<string>();
   const [success, setSuccess] = useState('');
 
   const loadVersion = useCallback(async () => {
@@ -230,6 +233,38 @@ export default function VersionReviewPage() {
       );
     } finally {
       setDecisionBusy(false);
+    }
+  }
+
+  async function reviewFinding(
+    finding: AutomatedFinding,
+    status: 'ACCEPTED' | 'DISMISSED',
+  ) {
+    const reason =
+      status === 'DISMISSED'
+        ? window.prompt('Why should this finding be dismissed?')?.trim()
+        : undefined;
+    if (status === 'DISMISSED' && !reason) return;
+    setFindingBusy(finding.id);
+    setError('');
+    setSuccess('');
+    try {
+      await api(`/findings/${finding.id}/review`, {
+        method: 'POST',
+        body: JSON.stringify({ status, ...(reason ? { reason } : {}) }),
+      });
+      setSuccess(
+        status === 'ACCEPTED'
+          ? 'Finding accepted as useful reviewer evidence.'
+          : 'Finding dismissed with a recorded reason.',
+      );
+      await loadVersion();
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : 'Unable to review finding.',
+      );
+    } finally {
+      setFindingBusy(undefined);
     }
   }
 
@@ -500,25 +535,48 @@ export default function VersionReviewPage() {
                     key={finding.id}
                   >
                     <div>
+                      <span>{readable(finding.severity)}</span>
                       <span>
-                        {readable(
-                          finding.severity ?? finding.status ?? 'notice',
-                        )}
+                        {readable(finding.requirement?.type ?? finding.code)}
                       </span>
-                      <span>{readable(finding.ruleType)}</span>
                     </div>
-                    <strong>
-                      {finding.title ??
-                        finding.message ??
-                        'Automated review finding'}
-                    </strong>
-                    {(finding.description ||
-                      (finding.title && finding.message)) && (
-                      <p>{finding.description ?? finding.message}</p>
+                    <strong>{finding.title}</strong>
+                    <p>{finding.explanation}</p>
+                    {finding.evidenceText && (
+                      <blockquote>{finding.evidenceText}</blockquote>
                     )}
-                    {finding.evidence && (
-                      <blockquote>{finding.evidence}</blockquote>
-                    )}
+                    <div className="finding-review">
+                      <span>{readable(finding.reviewStatus)}</span>
+                      {finding.reviewStatus === 'OPEN' ? (
+                        <div>
+                          <button
+                            type="button"
+                            disabled={findingBusy === finding.id}
+                            onClick={() =>
+                              void reviewFinding(finding, 'ACCEPTED')
+                            }
+                          >
+                            Accept
+                          </button>
+                          <button
+                            type="button"
+                            disabled={findingBusy === finding.id}
+                            onClick={() =>
+                              void reviewFinding(finding, 'DISMISSED')
+                            }
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      ) : (
+                        <small>
+                          {finding.reviewedBy?.displayName ?? 'Reviewer'}
+                          {finding.reviewReason
+                            ? ` · ${finding.reviewReason}`
+                            : ''}
+                        </small>
+                      )}
+                    </div>
                   </article>
                 ))
               ) : (

@@ -84,6 +84,24 @@ enum ReviewDecision {
   REVISION_REQUESTED
 }
 
+enum FindingSource {
+  RULE_ENGINE
+  TRANSCRIPT
+  SEMANTIC_REVIEW
+}
+
+enum FindingSeverity {
+  INFO
+  WARNING
+  ERROR
+}
+
+enum FindingReviewStatus {
+  OPEN
+  ACCEPTED
+  DISMISSED
+}
+
 enum MetricCheckpoint {
   TWENTY_FOUR_HOURS @map("24_HOURS")
   SEVEN_DAYS        @map("7_DAYS")
@@ -120,6 +138,7 @@ model User {
   publicationProofs PublicationProof[]   @relation("PublicationProofSubmitter")
   metricSnapshots   MetricSnapshot[]     @relation("MetricSnapshotReporter")
   ledgerEntries     LedgerEntry[]        @relation("LedgerEntryCreator")
+  findingReviews    AutomatedFinding[]   @relation("FindingReviewer")
 
   @@map("users")
 }
@@ -163,6 +182,7 @@ model Organisation {
   publicationProofs   PublicationProof[]
   metricSnapshots     MetricSnapshot[]
   ledgerEntries       LedgerEntry[]
+  automatedFindings   AutomatedFinding[]
 
   @@map("organisations")
 }
@@ -249,6 +269,7 @@ model CampaignRequirement {
   description String?
   position    Int             @default(0)
   campaign    Campaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  findings    AutomatedFinding[]
 
   @@index([campaignId, position])
   @@map("campaign_requirements")
@@ -317,10 +338,41 @@ model DeliverableVersion {
   approvals         ReviewApproval[]
   brandReviewLinks  BrandReviewLink[]
   publicationProofs PublicationProof[]
+  automatedFindings AutomatedFinding[]
 
   @@unique([deliverableId, versionNumber])
   @@index([organisationId, submittedAt(sort: Desc)])
   @@map("deliverable_versions")
+}
+
+model AutomatedFinding {
+  id                String              @id @default(uuid()) @db.Uuid
+  organisationId    String              @map("organisation_id") @db.Uuid
+  versionId         String              @map("version_id") @db.Uuid
+  requirementId     String?             @map("requirement_id") @db.Uuid
+  source            FindingSource       @default(RULE_ENGINE)
+  severity          FindingSeverity
+  code              String              @db.VarChar(100)
+  title             String              @db.VarChar(200)
+  explanation       String              @db.VarChar(2000)
+  evidenceText      String?             @map("evidence_text") @db.VarChar(2000)
+  evidenceStartMs   Int?                @map("evidence_start_ms")
+  evidenceEndMs     Int?                @map("evidence_end_ms")
+  confidence        Float?
+  reviewStatus      FindingReviewStatus @default(OPEN) @map("review_status")
+  reviewedByUserId  String?             @map("reviewed_by_user_id") @db.Uuid
+  reviewReason      String?             @map("review_reason") @db.VarChar(1000)
+  providerMetadata  Json?               @map("provider_metadata")
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organisation      Organisation        @relation(fields: [organisationId], references: [id])
+  version           DeliverableVersion  @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  requirement       CampaignRequirement? @relation(fields: [requirementId], references: [id], onDelete: SetNull)
+  reviewedBy        User?               @relation("FindingReviewer", fields: [reviewedByUserId], references: [id])
+
+  @@index([versionId, severity, createdAt])
+  @@index([organisationId, reviewStatus, createdAt(sort: Desc)])
+  @@map("automated_findings")
 }
 
 model ReviewComment {

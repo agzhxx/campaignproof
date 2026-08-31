@@ -12,6 +12,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1121.0",
     "@campaignproof/database": "workspace:*",
+    "@campaignproof/rules": "workspace:*",
     "@nestjs/bullmq": "11.0.4",
     "@nestjs/common": "11.1.6",
     "@nestjs/core": "11.1.6",

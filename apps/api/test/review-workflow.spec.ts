@@ -1,6 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { DeliverableStatus } from '@campaignproof/database';
+import { DeliverableStatus, FindingSeverity } from '@campaignproof/database';
 import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -29,6 +29,7 @@ describe('agency and brand review workflow', () => {
 
   afterAll(async () => {
     if (organisationId) {
+      await database.automatedFinding.deleteMany({ where: { organisationId } });
       await database.reviewApproval.deleteMany({ where: { organisationId } });
       await database.brandReviewLink.deleteMany({ where: { organisationId } });
       await database.reviewComment.deleteMany({ where: { organisationId } });
@@ -162,6 +163,50 @@ describe('agency and brand review workflow', () => {
     expect((await outsider.get(`/api/versions/${versionTwo.id}`)).status).toBe(
       403,
     );
+
+    const finding = await database.automatedFinding.create({
+      data: {
+        organisationId,
+        versionId: versionTwo.id,
+        severity: FindingSeverity.ERROR,
+        code: 'MISSING_DISCLOSURE',
+        title: 'Missing required disclosure',
+        explanation: 'The required paid partnership disclosure was not found.',
+        confidence: 1,
+      },
+    });
+    const statusBeforeFindingReview = (
+      await database.deliverable.findUnique({ where: { id: deliverableId } })
+    )?.status;
+    expect(
+      (
+        await outsider.post(`/api/findings/${finding.id}/review`).send({
+          status: 'ACCEPTED',
+        })
+      ).status,
+    ).toBe(403);
+    const missingDismissalReason = await manager
+      .post(`/api/findings/${finding.id}/review`)
+      .send({ status: 'DISMISSED' });
+    expect(missingDismissalReason.status).toBe(400);
+    const reviewedFinding = await manager
+      .post(`/api/findings/${finding.id}/review`)
+      .send({ status: 'ACCEPTED' });
+    expect(reviewedFinding.status).toBe(201);
+    expect(reviewedFinding.body.finding.reviewStatus).toBe('ACCEPTED');
+    expect(
+      (await manager.get(`/api/versions/${versionTwo.id}`)).body.version
+        .automatedFindings[0].code,
+    ).toBe('MISSING_DISCLOSURE');
+    expect(
+      (await database.deliverable.findUnique({ where: { id: deliverableId } }))
+        ?.status,
+    ).toBe(statusBeforeFindingReview);
+    expect(
+      await database.reviewApproval.count({
+        where: { versionId: versionTwo.id },
+      }),
+    ).toBe(0);
 
     const approved = await manager
       .post(`/api/versions/${versionTwo.id}/agency-approval`)

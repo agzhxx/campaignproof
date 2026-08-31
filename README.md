@@ -46,6 +46,7 @@ apps/web          Next.js product interface
 apps/api          NestJS REST API
 apps/worker       NestJS background worker
 packages/database Prisma schema and database client
+packages/rules    Deterministic brief evaluation engine and dataset
 ```
 
 ## Current scope
@@ -75,13 +76,16 @@ Implemented:
 - Publication evidence tied to the approved version
 - Historical metric checkpoints and engagement calculations
 - Append-only finance ledger, payment readiness, and idempotent payment records
+- Deterministic, zero-cost automated brief checks with human finding review
+- Optional transcription and semantic-provider boundaries with disabled-by-default cost controls
 
 In progress next:
 
 The first product milestone is a secure vertical slice:
 
-1. Deterministic automated brief checks inspect submitted versions.
-2. Notifications and reminders are delivered through the outbox.
-3. Production hardening adds rate limits, monitoring, and browser E2E coverage.
+1. Notifications and reminders are delivered through the outbox.
+2. Production hardening adds rate limits, monitoring, and browser E2E coverage.
+
+Phase 7 behavior, evaluation results, and provider controls are documented in [Automated brief review](docs/automated-review.md).
 
 See `CampaignProof_PLAN.md` once it is added to the repository for the complete product roadmap.

@@ -357,6 +357,15 @@ export class ReviewsService {
           include: { decidedBy: { select: { id: true, displayName: true } } },
           orderBy: { createdAt: 'asc' },
         },
+        automatedFindings: {
+          include: {
+            reviewedBy: { select: { id: true, displayName: true } },
+            requirement: {
+              select: { id: true, kind: true, type: true, value: true },
+            },
+          },
+          orderBy: [{ severity: 'desc' }, { createdAt: 'asc' }],
+        },
         deliverable: {
           include: {
             assignment: {

@@ -1,0 +1,60 @@
+[
+  {
+    "name": "compliant caption",
+    "caption": "Paid partnership with @acme. Shop https://acme.test using SAVE20 #AcmeLaunch",
+    "requirements": [
+      {
+        "id": "r1",
+        "kind": "REQUIRED",
+        "type": "HASHTAG",
+        "value": "#AcmeLaunch"
+      },
+      { "id": "r2", "kind": "REQUIRED", "type": "MENTION", "value": "@acme" },
+      {
+        "id": "r3",
+        "kind": "REQUIRED",
+        "type": "DISCLOSURE",
+        "value": "Paid partnership"
+      },
+      {
+        "id": "r4",
+        "kind": "PROHIBITED",
+        "type": "PHRASE",
+        "value": "guaranteed results"
+      }
+    ],
+    "expectedErrorCodes": []
+  },
+  {
+    "name": "missing and prohibited content",
+    "caption": "Guaranteed results with @someoneelse",
+    "requirements": [
+      {
+        "id": "r1",
+        "kind": "REQUIRED",
+        "type": "HASHTAG",
+        "value": "#AcmeLaunch"
+      },
+      {
+        "id": "r2",
+        "kind": "PROHIBITED",
+        "type": "PHRASE",
+        "value": "guaranteed results"
+      }
+    ],
+    "expectedErrorCodes": ["MISSING_HASHTAG", "PROHIBITED_PHRASE"]
+  },
+  {
+    "name": "custom rules are always manual",
+    "caption": "A visual-only requirement cannot be proven by caption text.",
+    "requirements": [
+      {
+        "id": "r1",
+        "kind": "REQUIRED",
+        "type": "OTHER",
+        "value": "Show product for five seconds"
+      }
+    ],
+    "expectedErrorCodes": []
+  }
+]

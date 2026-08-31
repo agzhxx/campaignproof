@@ -408,6 +408,54 @@ button:disabled {
   line-height: 1.5;
 }
 
+.finding-review {
+  margin-top: 0.8rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid #294139;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.finding-review > span {
+  color: #9fb2aa;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.finding-review > div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.finding-review button {
+  border: 1px solid #456159;
+  border-radius: 999px;
+  background: transparent;
+  color: #e5f0ec;
+  padding: 0.42rem 0.72rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.finding-review button:hover:not(:disabled) {
+  border-color: #69e3ad;
+  color: #69e3ad;
+}
+
+.finding-review button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.finding-review small {
+  color: #9fb2aa;
+  line-height: 1.45;
+}
+
 .finding blockquote {
   padding: 0.65rem;
   border-radius: 0.5rem;

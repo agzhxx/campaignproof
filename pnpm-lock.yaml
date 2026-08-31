@@ -145,6 +145,9 @@ importers:
       '@campaignproof/database':
         specifier: workspace:*
         version: link:../../packages/database
+      '@campaignproof/rules':
+        specifier: workspace:*
+        version: link:../../packages/rules
       '@nestjs/bullmq':
         specifier: 11.0.4
         version: 11.0.4(@nestjs/common@11.1.6(class-transformer@0.5.1)(class-validator@0.14.2)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.6)(bullmq@5.58.5)
@@ -198,6 +201,18 @@ importers:
       tsx:
         specifier: 4.20.5
         version: 4.20.5
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 3.2.4
+        version: 3.2.4(@types/node@24.3.0)(jiti@2.7.0)(tsx@4.20.5)
+
+  packages/rules:
+    devDependencies:
+      '@types/node':
+        specifier: 24.3.0
+        version: 24.3.0
       typescript:
         specifier: 5.9.3
         version: 5.9.3
