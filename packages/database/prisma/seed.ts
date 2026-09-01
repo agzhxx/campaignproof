@@ -1,20 +1,41 @@
 import {
+  AssignmentStatus,
   MembershipRole,
   PrismaClient,
   RequirementKind,
   RequirementType,
 } from '@prisma/client';
+import { hash } from '@node-rs/argon2';
 
 const prisma = new PrismaClient();
 
 async function main() {
+  const demoPassword = process.env.DEMO_PASSWORD ?? 'CampaignProofDemo2026!';
+  const passwordHash = await hash(demoPassword, {
+    algorithm: 2,
+    memoryCost: 19_456,
+    timeCost: 2,
+    outputLen: 32,
+    parallelism: 1,
+  });
   const user = await prisma.user.upsert({
     where: { email: 'manager@demo.campaignproof.local' },
-    update: {},
+    update: { passwordHash, displayName: 'Demo Manager' },
     create: {
       email: 'manager@demo.campaignproof.local',
       displayName: 'Demo Manager',
-      passwordHash: 'DEMO_ACCOUNT_AUTH_NOT_IMPLEMENTED',
+      passwordHash,
+      emailVerifiedAt: new Date(),
+    },
+  });
+
+  const creatorUser = await prisma.user.upsert({
+    where: { email: 'creator@demo.campaignproof.local' },
+    update: { passwordHash, displayName: 'Ari Creator' },
+    create: {
+      email: 'creator@demo.campaignproof.local',
+      displayName: 'Ari Creator',
+      passwordHash,
       emailVerifiedAt: new Date(),
     },
   });
@@ -67,11 +88,18 @@ async function main() {
       organisationId: organisation.id,
       displayName: 'Ari Creator',
       email: 'creator@demo.campaignproof.local',
+      userId: creatorUser.id,
       socialAccounts: {
         create: { platform: 'INSTAGRAM', handle: '@ari.creates' },
       },
     },
   });
+  if (creator.userId !== creatorUser.id) {
+    creator = await prisma.creator.update({
+      where: { id: creator.id },
+      data: { userId: creatorUser.id },
+    });
+  }
 
   let campaign = await prisma.campaign.findFirst({
     where: { organisationId: organisation.id, name: 'Vela Summer Launch' },
@@ -117,6 +145,8 @@ async function main() {
         creatorId: creator.id,
         feeMinor: 5_000_000n,
         currency: 'KZT',
+        status: AssignmentStatus.ACCEPTED,
+        acceptedAt: new Date(),
         deliverables: {
           create: {
             organisationId: organisation.id,
@@ -124,6 +154,14 @@ async function main() {
             format: 'REEL',
           },
         },
+      },
+    });
+  } else {
+    await prisma.assignment.update({
+      where: { id: assignment.id },
+      data: {
+        status: AssignmentStatus.ACCEPTED,
+        acceptedAt: assignment.acceptedAt ?? new Date(),
       },
     });
   }

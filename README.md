@@ -78,6 +78,9 @@ Implemented:
 - Append-only finance ledger, payment readiness, and idempotent payment records
 - Deterministic, zero-cost automated brief checks with human finding review
 - Optional transcription and semantic-provider boundaries with disabled-by-default cost controls
+- Redis-backed rate limits, structured request metrics, security headers, and dependency readiness
+- Playwright critical workflow and automated accessibility checks
+- Production container topology with smoke, backup, and guarded restore tooling
 
 In progress next:
 
@@ -87,5 +90,9 @@ The first product milestone is a secure vertical slice:
 2. Production hardening adds rate limits, monitoring, and browser E2E coverage.
 
 Phase 7 behavior, evaluation results, and provider controls are documented in [Automated brief review](docs/automated-review.md).
+
+Production operations are documented in [Deployment and backups](docs/deployment-and-backups.md). Security assumptions and residual risks are explicit in the [threat model](docs/threat-model.md) and [known limitations](docs/known-limitations.md).
+
+The local seed includes working manager and creator credentials documented in [Demo accounts](docs/demo-accounts.md).
 
 See `CampaignProof_PLAN.md` once it is added to the repository for the complete product roadmap.

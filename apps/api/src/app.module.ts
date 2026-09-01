@@ -11,6 +11,7 @@ import { MediaModule } from './media/media.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { CompletionModule } from './completion/completion.module';
 import { AutomatedReviewModule } from './automated-review/automated-review.module';
+import { HardeningModule } from './hardening/hardening.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { AutomatedReviewModule } from './automated-review/automated-review.modul
     ReviewsModule,
     CompletionModule,
     AutomatedReviewModule,
+    HardeningModule,
   ],
   controllers: [HealthController],
   providers: [HealthService],

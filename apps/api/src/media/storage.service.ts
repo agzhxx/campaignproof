@@ -10,20 +10,27 @@ import { Injectable } from '@nestjs/common';
 @Injectable()
 export class StorageService {
   readonly bucket = process.env.S3_BUCKET ?? 'campaignproof';
-  private readonly client = new S3Client({
-    region: process.env.S3_REGION ?? 'us-east-1',
-    endpoint: process.env.S3_ENDPOINT,
-    forcePathStyle: process.env.S3_FORCE_PATH_STYLE !== 'false',
-    credentials: {
-      accessKeyId: process.env.S3_ACCESS_KEY_ID ?? 'campaignproof',
-      secretAccessKey:
-        process.env.S3_SECRET_ACCESS_KEY ?? 'campaignproof-local-secret',
-    },
-  });
+  private readonly client = this.createClient(process.env.S3_ENDPOINT);
+  private readonly publicClient = this.createClient(
+    process.env.S3_PUBLIC_ENDPOINT ?? process.env.S3_ENDPOINT,
+  );
+
+  private createClient(endpoint?: string) {
+    return new S3Client({
+      region: process.env.S3_REGION ?? 'us-east-1',
+      endpoint,
+      forcePathStyle: process.env.S3_FORCE_PATH_STYLE !== 'false',
+      credentials: {
+        accessKeyId: process.env.S3_ACCESS_KEY_ID ?? 'campaignproof',
+        secretAccessKey:
+          process.env.S3_SECRET_ACCESS_KEY ?? 'campaignproof-local-secret',
+      },
+    });
+  }
 
   async createUploadUrl(key: string, mimeType: string, sizeBytes: number) {
     return getSignedUrl(
-      this.client,
+      this.publicClient,
       new PutObjectCommand({
         Bucket: this.bucket,
         Key: key,
@@ -36,7 +43,7 @@ export class StorageService {
 
   async createDownloadUrl(key: string) {
     return getSignedUrl(
-      this.client,
+      this.publicClient,
       new GetObjectCommand({ Bucket: this.bucket, Key: key }),
       { expiresIn: 15 * 60 },
     );

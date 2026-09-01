@@ -29,6 +29,9 @@ describe('authentication and tenant isolation', () => {
 
   afterAll(async () => {
     if (organisationIds.length) {
+      await database.brand.deleteMany({
+        where: { organisationId: { in: organisationIds } },
+      });
       await database.outboxEvent.deleteMany({
         where: { organisationId: { in: organisationIds } },
       });
@@ -82,6 +85,16 @@ describe('authentication and tenant isolation', () => {
     const organisationId = creation.body.organisation.id as string;
     organisationIds.push(organisationId);
 
+    const secondOrganisation = await secondAgent
+      .post('/api/organisations')
+      .send({ name: `Tenant B ${nonce}`, timezone: 'UTC' });
+    organisationIds.push(secondOrganisation.body.organisation.id as string);
+
+    const brand = await firstAgent
+      .post(`/api/organisations/${organisationId}/brands`)
+      .send({ name: 'Tenant A Brand' });
+    expect(brand.status).toBe(201);
+
     const ownerAccess = await firstAgent.get(
       `/api/organisations/${organisationId}`,
     );
@@ -95,6 +108,29 @@ describe('authentication and tenant isolation', () => {
     expect(crossTenantAccess.body.error.code).toBe(
       'ORGANISATION_ACCESS_DENIED',
     );
+    expect(
+      (await secondAgent.get(`/api/organisations/${organisationId}/brands`))
+        .status,
+    ).toBe(403);
+    expect(
+      (
+        await secondAgent
+          .post(`/api/organisations/${organisationId}/campaigns`)
+          .send({
+            brandId: brand.body.brand.id,
+            name: 'Cross-tenant campaign',
+            currency: 'KZT',
+            requirements: [],
+          })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await secondAgent.get(
+          `/api/organisations/${organisationId}/finance-summary`,
+        )
+      ).status,
+    ).toBe(403);
 
     const audit = await database.auditEvent.findFirst({
       where: { organisationId, action: 'organisation.created' },

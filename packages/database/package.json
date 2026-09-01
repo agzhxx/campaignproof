@@ -14,14 +14,15 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@prisma/client": "6.19.0"
+    "@node-rs/argon2": "2.0.2",
+    "@prisma/client": "6.19.3"
   },
   "devDependencies": {
     "@types/node": "24.3.0",
     "dotenv-cli": "10.0.0",
-    "prisma": "6.19.0",
+    "prisma": "6.19.3",
     "tsx": "4.20.5",
     "typescript": "5.9.3",
-    "vitest": "3.2.4"
+    "vitest": "3.2.7"
   }
 }

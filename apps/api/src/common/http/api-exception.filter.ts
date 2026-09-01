@@ -38,6 +38,22 @@ export class ApiExceptionFilter implements ExceptionFilter {
           ? 'An unexpected error occurred.'
           : 'The request could not be completed.');
 
+    if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
+      console.error(
+        JSON.stringify({
+          level: 'error',
+          event: 'http.exception',
+          requestId: request.requestId,
+          method: request.method,
+          route: request.originalUrl?.split('?')[0],
+          status,
+          error:
+            exception instanceof Error ? exception.message : 'Unknown error',
+          stack: exception instanceof Error ? exception.stack : undefined,
+        }),
+      );
+    }
+
     response.status(status).json({
       error: {
         code:

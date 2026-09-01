@@ -58,10 +58,11 @@ export default function CampaignWorkspacePage() {
     action: (form: FormData) => Promise<void>,
   ) {
     event.preventDefault();
+    const formElement = event.currentTarget;
     setError('');
     try {
-      await action(new FormData(event.currentTarget));
-      event.currentTarget.reset();
+      await action(new FormData(formElement));
+      formElement.reset();
       await refresh(organisationId);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Request failed.');
@@ -95,8 +96,18 @@ export default function CampaignWorkspacePage() {
         >
           <span>01</span>
           <h2>Add a brand</h2>
-          <input name="name" placeholder="Vela Energy" required />
-          <input name="email" type="email" placeholder="Brand contact email" />
+          <input
+            aria-label="Brand name"
+            name="name"
+            placeholder="Vela Energy"
+            required
+          />
+          <input
+            aria-label="Brand contact email"
+            name="email"
+            type="email"
+            placeholder="Brand contact email"
+          />
           <button>Add brand</button>
         </form>
         <form
@@ -114,8 +125,14 @@ export default function CampaignWorkspacePage() {
         >
           <span>02</span>
           <h2>Add a creator</h2>
-          <input name="name" placeholder="Creator name" required />
           <input
+            aria-label="Creator name"
+            name="name"
+            placeholder="Creator name"
+            required
+          />
+          <input
+            aria-label="Creator login email"
             name="email"
             type="email"
             placeholder="Creator login email"
@@ -147,7 +164,12 @@ export default function CampaignWorkspacePage() {
         >
           <span>03</span>
           <h2>Create a campaign</h2>
-          <select name="brandId" required defaultValue="">
+          <select
+            aria-label="Campaign brand"
+            name="brandId"
+            required
+            defaultValue=""
+          >
             <option value="" disabled>
               Select brand
             </option>
@@ -157,9 +179,23 @@ export default function CampaignWorkspacePage() {
               </option>
             ))}
           </select>
-          <input name="name" placeholder="Campaign name" required />
-          <textarea name="objective" placeholder="Campaign objective" />
-          <input name="requirement" placeholder="#ad disclosure" required />
+          <input
+            aria-label="Campaign name"
+            name="name"
+            placeholder="Campaign name"
+            required
+          />
+          <textarea
+            aria-label="Campaign objective"
+            name="objective"
+            placeholder="Campaign objective"
+          />
+          <input
+            aria-label="Required disclosure"
+            name="requirement"
+            placeholder="#ad disclosure"
+            required
+          />
           <button>Create campaign</button>
         </form>
         <form
@@ -190,7 +226,12 @@ export default function CampaignWorkspacePage() {
         >
           <span>04</span>
           <h2>Assign and invite</h2>
-          <select name="campaignId" required defaultValue="">
+          <select
+            aria-label="Assignment campaign"
+            name="campaignId"
+            required
+            defaultValue=""
+          >
             <option value="" disabled>
               Select campaign
             </option>
@@ -200,7 +241,12 @@ export default function CampaignWorkspacePage() {
               </option>
             ))}
           </select>
-          <select name="creatorId" required defaultValue="">
+          <select
+            aria-label="Assignment creator"
+            name="creatorId"
+            required
+            defaultValue=""
+          >
             <option value="" disabled>
               Select creator
             </option>
@@ -210,9 +256,20 @@ export default function CampaignWorkspacePage() {
               </option>
             ))}
           </select>
-          <input name="title" placeholder="Instagram Reel" required />
-          <input name="format" placeholder="REEL" required />
           <input
+            aria-label="Deliverable title"
+            name="title"
+            placeholder="Instagram Reel"
+            required
+          />
+          <input
+            aria-label="Deliverable format"
+            name="format"
+            placeholder="REEL"
+            required
+          />
+          <input
+            aria-label="Assignment fee in minor units"
             name="feeMinor"
             inputMode="numeric"
             pattern="\d+"

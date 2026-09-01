@@ -9,5 +9,7 @@ dist/
 node_modules/
 *.log
 *.tsbuildinfo
+playwright-report/
+test-results/
 
 # Local object storage and database data are held in Docker volumes.

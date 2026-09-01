@@ -16,6 +16,8 @@ export class HealthController {
       service: 'api',
       status: 'ok',
       timestamp: new Date().toISOString(),
+      uptimeSeconds: Math.floor(process.uptime()),
+      version: process.env.APP_VERSION ?? 'development',
     };
   }
 

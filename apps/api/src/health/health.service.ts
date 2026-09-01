@@ -1,16 +1,25 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { HeadBucketCommand, S3Client } from '@aws-sdk/client-s3';
 import Redis from 'ioredis';
 import { Pool } from 'pg';
 
 @Injectable()
 export class HealthService {
   async readiness() {
-    const checks = await Promise.all([this.checkPostgres(), this.checkRedis()]);
+    const checks = await Promise.all([
+      this.checkPostgres(),
+      this.checkRedis(),
+      this.checkObjectStorage(),
+    ]);
     const ready = checks.every((check) => check.status === 'ok');
     const body = { status: ready ? 'ok' : 'error', checks };
 
     if (!ready) {
-      throw new ServiceUnavailableException(body);
+      throw new ServiceUnavailableException({
+        code: 'DEPENDENCY_READINESS_FAILED',
+        message: 'One or more required services are unavailable.',
+        details: { checks },
+      });
     }
 
     return body;
@@ -49,6 +58,31 @@ export class HealthService {
       return { name: 'redis', status: 'error' as const };
     } finally {
       redis.disconnect();
+    }
+  }
+
+  private async checkObjectStorage() {
+    const storage = new S3Client({
+      region: process.env.S3_REGION ?? 'us-east-1',
+      endpoint: process.env.S3_ENDPOINT,
+      forcePathStyle: process.env.S3_FORCE_PATH_STYLE !== 'false',
+      credentials: {
+        accessKeyId: process.env.S3_ACCESS_KEY_ID ?? 'campaignproof',
+        secretAccessKey:
+          process.env.S3_SECRET_ACCESS_KEY ?? 'campaignproof-local-secret',
+      },
+    });
+    try {
+      await storage.send(
+        new HeadBucketCommand({
+          Bucket: process.env.S3_BUCKET ?? 'campaignproof',
+        }),
+      );
+      return { name: 'object-storage', status: 'ok' as const };
+    } catch {
+      return { name: 'object-storage', status: 'error' as const };
+    } finally {
+      storage.destroy();
     }
   }
 }
